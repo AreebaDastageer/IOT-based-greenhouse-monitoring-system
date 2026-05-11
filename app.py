@@ -65,9 +65,7 @@ def start_background():
     thread = threading.Thread(target=sensor_loop, daemon=True)
     thread.start()
 
-if __name__ == "__main__":
-    start_background()
-    app.run(debug=True)
+start_background()
 
 # -----------------------------
 # LOGIN ROUTES
