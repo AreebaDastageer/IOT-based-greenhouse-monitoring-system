@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Greenhouse Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #0f172a;
+            color: white;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #4ade80;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .ai-box {
+            grid-column: span 2;
+            background: #0f172a;
+            border: 2px solid #4ade80;
+        }
+
+        canvas {
+            background: white;
+            border-radius: 10px;
+        }
+
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #4ade80;
+            color: black;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #22c55e;
+        }
+
+        .alert {
+            background: #ef4444;
+            padding: 8px;
+            margin: 5px;
+            border-radius: 8px;
+        }
+
+        .suggestion {
+            background: #22c55e;
+            padding: 8px;
+            margin: 5px;
+            border-radius: 8px;
+        }
+
+        /* 🌟 NEW LIVE VALUE STYLE */
+        .value {
+            font-size: 40px;
+            font-weight: bold;
+            color: #4ade80;
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>🌱 Smart Greenhouse Dashboard</h1>
+
+<div style="text-align:center;">
+    <button onclick="fetch('/start')">▶ Start Simulation</button>
+    <button onclick="fetch('/stop')">⛔ Stop Simulation</button>
+</div>
+
+<div class="container">
+
+    <!-- 🌡 Temperature -->
+    <div class="card">
+        <h2>🌡 Temperature</h2>
+        <div id="tempValue" class="value">--</div>
+        <canvas id="tempChart"></canvas>
+    </div>
+
+    <!-- 💧 Humidity -->
+    <div class="card">
+        <h2>💧 Humidity</h2>
+        <div id="humValue" class="value">--</div>
+        <canvas id="humChart"></canvas>
+    </div>
+
+    <!-- 🌱 Soil -->
+    <div class="card">
+        <h2>🌱 Soil Moisture</h2>
+        <div id="soilValue" class="value">--</div>
+        <canvas id="soilChart"></canvas>
+    </div>
+
+    <!-- 🤖 AI -->
+    <div class="card ai-box">
+        <h2>🤖 AI Alerts & Suggestions</h2>
+
+        <div id="alerts"></div>
+        <div id="suggestions"></div>
+    </div>
+
+</div>
+
+<script>
+
+let tempChart, humChart, soilChart;
+
+function createChart(ctx, label) {
+    return new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: label,
+                data: [],
+                borderColor: 'green',
+                fill: false
+            }]
+        }
+    });
+}
+
+tempChart = createChart(document.getElementById('tempChart'), 'Temperature');
+humChart = createChart(document.getElementById('humChart'), 'Humidity');
+soilChart = createChart(document.getElementById('soilChart'), 'Soil Moisture');
+
+function renderAI(ai) {
+
+    let alertsHTML = "";
+    let suggestionsHTML = "";
+
+    if (ai && ai.alerts) {
+        ai.alerts.forEach(a => {
+            alertsHTML += `<div class="alert">⚠ ${a}</div>`;
+        });
+    }
+
+    if (ai && ai.suggestions) {
+        ai.suggestions.forEach(s => {
+            suggestionsHTML += `<div class="suggestion">💡 ${s}</div>`;
+        });
+    }
+
+    document.getElementById("alerts").innerHTML = alertsHTML;
+    document.getElementById("suggestions").innerHTML = suggestionsHTML;
+}
+
+async function update() {
+    let res = await fetch('/latest');
+    let data = await res.json();
+
+    let h = data.history;
+
+    function updateChart(chart, values) {
+        chart.data.labels = values.map((_, i) => i);
+        chart.data.datasets[0].data = values;
+        chart.update();
+    }
+
+    updateChart(tempChart, h.temperature);
+    updateChart(humChart, h.humidity);
+    updateChart(soilChart, h.soil);
+
+    // 🌟 NEW LIVE VALUES (ADDED)
+    document.getElementById("tempValue").innerText =
+        data.sensor.temperature + " °C";
+
+    document.getElementById("humValue").innerText =
+        data.sensor.humidity + " %";
+
+    document.getElementById("soilValue").innerText =
+        data.sensor.soil_moisture + " %";
+
+    renderAI(data.ai);
+}
+
+setInterval(update, 2000);
+update();
+
+</script>
+
+</body>
+</html>
